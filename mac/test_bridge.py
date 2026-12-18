@@ -26,6 +26,20 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         self.id=create(self.db,'owner','选什么？',['摘要','详情'],60)
     def row(self):
         return get(self.db,self.id)
+    def test_card(self):
+        body=prompt(self.row())
+        self.assertIn('单选提问工具',body)
+        self.assertIn('若无法显示卡片',body)
+        self.assertIn('B. 详情',body)
+        self.db.execute("UPDATE decisions SET state='waiting'")
+        self.assertTrue(accept(self.db,self.row(),'B. 详情'))
+        self.assertEqual(json.loads(self.row()['reply']),dict(choice='B',option='详情',comment=''))
+
+    def test_card_label_only(self):
+        self.db.execute("UPDATE decisions SET state='waiting'")
+        self.assertTrue(accept(self.db,self.row(),'摘要'))
+        self.assertEqual(json.loads(self.row()['reply'])['choice'],'A')
+
     async def test_only_matching_user(self):
         self.link.events=[event('device','A'),event('1','A','assistant'),event('2','A',chat='other'),
                           event('3','C'), event('3','A'), event('4','B，先备份',chat=self.id)]

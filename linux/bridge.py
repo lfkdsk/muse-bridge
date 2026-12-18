@@ -54,20 +54,28 @@ def get(db, ident):
     return db.execute('SELECT * FROM decisions WHERE id=?',(ident,)).fetchone()
 
 def prompt(row):
-    lines = [f'【编程任务 · {row["id"][:8]}】', row['question']]
-    lines.extend(f'{key}. {value}' for key,value in zip(LETTERS,json.loads(row['options'])))
-    lines.append('请把问题和选项提醒给本人，等本人回复字母，可附加说明。请勿代选或执行操作。')
+    options = json.loads(row['options'])
+    lines = [f'【编程任务 · {row["id"][:8]}】', row['question'], '',
+             f'请使用 Muse 原生单选提问工具，在当前聊天展示一张有 {len(options)} 个可点击选项的选择卡片。',
+             '按钮逐字保留字母和选项，点击后发送所选按钮文字。若无法显示卡片，列出选项让本人回复字母，可附说明。',
+             '只展示一次。请勿代选、执行任务或发起操作审批。']
+    lines.extend(f'{key}. {value}' for key,value in zip(LETTERS,options))
     return '\n'.join(lines)
 
 def accept(db,row,text):
-    choice = re.fullmatch(r'\s*([a-zA-Z])(?:[\s,，。:：、.]+(.*))?\s*', text, re.S)
-    if not choice:
-        return False
     options = json.loads(row['options'])
-    code = choice[1].upper()
-    if LETTERS.index(code) >= len(options):
+    stripped = text.strip()
+    choice = re.fullmatch(r'\s*([a-zA-Z])(?:[\s,，。:：、.]+(.*))?\s*', text, re.S)
+    if choice and LETTERS.index(choice[1].upper()) < len(options):
+        code = choice[1].upper()
+        comment = (choice[2] or '').strip()
+        if comment == options[LETTERS.index(code)]:
+            comment = ''
+    elif options.count(stripped) == 1:
+        code, comment = LETTERS[options.index(stripped)], ''
+    else:
         return False
-    result = dict(choice=code,option=options[LETTERS.index(code)],comment=(choice[2] or '').strip())
+    result = dict(choice=code,option=options[LETTERS.index(code)],comment=comment)
     cursor = db.execute("""UPDATE decisions SET state='answered',reply=?
         WHERE id=? AND owner=? AND state='waiting' AND expires>?""",
         (json.dumps(result,ensure_ascii=False),row['id'],row['owner'],time.time()))
