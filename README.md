@@ -2,6 +2,8 @@
 
 让长时间运行的 Codex 或 Claude Code 任务把选择题发到 Muse。每道题使用独立对话和请求 ID。用户在对应对话里回复字母，原任务即可读取选择和补充说明。
 
+**已经安装？** 参阅 [Claude Code 使用说明](docs/claude-code.md) 或 [Codex / Claude Code 技能](linux/SKILL.md)。
+
 ## 选择运行端
 
 - **macOS** 支持蓝牙配对和前台问答。按 [Mac 版说明](mac/README.md) 操作。只想绑定设备时运行 `cd mac && ./muse pair`。
@@ -68,3 +70,9 @@ muse-bridge cancel REQUEST_ID
 ```
 
 测试使用模拟消息。依赖 [Meta Muse Gadget SDK](https://github.com/facebookincubator/muse-gadget-sdk/tree/1ac9c405169f719d8cea52755c2105275df2a38e)，配对适配器来自 [MuseKnock](https://github.com/Code-Hex/MuseKnock/tree/bd3e36081aa1ff5372550ea0bdf223e829e7b730)。安装脚本固定了上游提交。Linux 启动器使用独立的 certifi 根证书库。
+
+## 许可与服务条款
+
+本项目是独立社区项目，与 Meta 无隶属关系，未获 Meta 背书。源码采用 [Apache-2.0](LICENSE)，第三方组件见 [第三方声明](THIRD_PARTY_NOTICES.md)。
+
+访问 Muse 还须遵守 [Muse Gadget SDK Token 条款](https://gadgets.muse.ai/sdk-terms)。请使用自己的账号和 Token，仅用于个人非商业用途。不要发布 Token、设备绑定或包含凭据的安装包。
