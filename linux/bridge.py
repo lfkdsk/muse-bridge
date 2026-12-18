@@ -14,6 +14,7 @@ import uuid
 
 from pathlib import Path
 import subprocess
+from link_socket import LinkSocket
 from musegadget import config, identity, service
 from musegadget.link_client import acknowledgement
 from musegadget.muse_turn import _acknowledged_message_ids
@@ -73,6 +74,10 @@ def accept(db,row,text):
     return cursor.rowcount == 1
 
 async def relay(db,row,session):
+    if isinstance(session, LinkSocket):
+        # Subscribe before posting. A failed subscription leaves the question pending.
+        async with session.open_chat(row['id']) as chat:
+            return await relay(db,row,chat)
     ident = row['id']
     if row['state']=='pending':
         # Do not replay an uncertain send on a network drop.
@@ -112,7 +117,7 @@ async def dispatch(db,owner,client):
                 AND state IN ('pending','waiting','sending')""",(owner,time.time())).fetchall()
             if not pending and not tasks:
                 return
-            session = client._routable()
+            session = client if isinstance(client, LinkSocket) else client._routable()
             if session:
                 for row in pending:
                     ident = row['id']
@@ -125,10 +130,12 @@ async def dispatch(db,owner,client):
         await asyncio.gather(*tasks.values(),return_exceptions=True)
 
 async def worker(db,owner):
+    db.execute("UPDATE decisions SET state='uncertain' WHERE state='sending' AND owner=?",(owner,))
+    if owner.startswith("link:"):
+        return await dispatch(db,owner,LinkSocket(config.socket_path()))
     client = service.Service(identity=identity.load_or_create(),executor=NoCommands(),
         sdk_token=config.sdk_token(),display_name='Muse Bridge',model_id='decision-bridge',
         model_name='Linux Decision Bridge',guide=None)
-    db.execute("UPDATE decisions SET state='uncertain' WHERE state='sending' AND owner=?",(owner,))
     runner=asyncio.create_task(client.run())
     dispatcher=asyncio.create_task(dispatch(db,owner,client))
     try:
@@ -150,7 +157,11 @@ def report(row):
 
 async def wait_for_choice(db, owner, ident):
     # One process owns the SDK connection. Simultaneous callers share it via SQLite.
-    handle=(PRIVATE/'runner.lock').open('a')
+    import hashlib
+    lock = 'runner.lock'
+    if owner.startswith('link:'):
+        lock = 'link-' + hashlib.sha256(owner.encode()).hexdigest() + '.lock'
+    handle=(PRIVATE/lock).open('a')
     task=None
     last=None
     try:
@@ -182,6 +193,8 @@ async def wait_for_choice(db, owner, ident):
 
 def main():
     parser=argparse.ArgumentParser()
+    parser.add_argument('--link', action='store_true', default=os.getenv("MUSE_BRIDGE_LINK")=="1",
+                        help="复用已配对的 musegadget 服务，套接字由 MUSEGADGET_SOCKET 指定")
     commands=parser.add_subparsers(dest='cmd',required=True)
     commands.add_parser('demo')
 
@@ -194,10 +207,21 @@ def main():
         commands.add_parser(name).add_argument('id')
     args=parser.parse_args()
 
-    pairing=config.load_json(config.PAIRING_FILE)
-    if not pairing:
-        raise SystemExit('Linux 尚未绑定 Muse。')
-    owner=pairing['pairing_id']
+    if args.link:
+        socket_path=config.socket_path()
+        if not socket_path.is_absolute():
+            parser.error("请使用绝对套接字路径")
+        owner="link:"+str(socket_path)
+        os.environ["MUSE_BRIDGE_LINK"]="1"
+        if args.cmd in ("demo","ask") and not socket_path.is_socket():
+            parser.error("未找到 musegadget 服务套接字，请检查 MUSEGADGET_SOCKET")
+        if args.cmd != "status":
+            PRIVATE.mkdir(mode=0o700, parents=True, exist_ok=True)
+    else:
+        pairing=config.load_json(config.PAIRING_FILE)
+        if not pairing:
+            raise SystemExit('Linux 尚未绑定 Muse。已有 musegadget 服务可使用 --link。')
+        owner=pairing['pairing_id']
     if args.cmd=='status':
         path=PRIVATE/'decisions.sqlite'
         if not path.exists():

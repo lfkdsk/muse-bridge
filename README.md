@@ -9,7 +9,34 @@
 
 **权限提示**　Muse 会向社区设备授予完整访问权限。Bridge 不开放本机命令执行接口，但设备凭据具有更广泛的权限。只在受信任的主机上使用。不要将凭据、任务内容或回复日志提交到 Git。
 
-Linux 安装程序不执行蓝牙配对。首次使用前，需要把已绑定的设备状态放在 Linux 的 `~/.local/state/muse-bridge/gadget/`。如果从 Mac 迁移，先停止 Mac 上的 Bridge，再通过受信任的加密通道迁移 `.runtime/bridge-private/gadget/` 下的 `identity.json`、`pairing.json` 和 `sdk_token`。只允许本人访问，目录权限 700，文件权限 600。不要覆盖已有绑定，也不要在两端同时运行同一身份。刷新后的凭据可能使旧备份失效。
+## Linux 连接方式
+
+### 复用现有 Muse Link
+
+如果 Linux 上已有配对并运行的 [musegadget 服务](https://github.com/facebookincubator/muse-gadget-sdk/blob/main/linux/README.md)，可以通过官方本地聊天接口发题。需要服务支持 `subscribe_chat`，并且当前用户有权限访问它的 Unix 套接字。无需另存设备凭据，也不会启动第二个设备连接。
+
+```sh
+muse-bridge --link ask --background '先验证哪个端？' 'iOS' 'Android'
+muse-bridge --link status REQUEST_ID
+muse-bridge --link wait REQUEST_ID
+```
+
+默认路径为 `/run/musegadget/musegadget.sock`。可设置 `MUSEGADGET_SOCKET` 为服务的绝对套接字路径。若要让当前终端启动的 Agent 一直走 Link，设置 `export MUSE_BRIDGE_LINK=1`。同一请求的后续操作需要保留相同的模式和路径。路径标识连接，请勿在仍有等待任务时切换该服务的账号。请勿向不受信任的用户开放套接字。Link 模式复用服务已配置的权限，不改变其设备命令配置。
+
+### 通过 SSH 调用已配对的网关
+
+有一台已运行 Linux Bridge 的机器时，其他电脑只需要 Python 3.8+、OpenSSH 和已验证的 SSH 主机别名。以下命令从仓库根目录运行，将 `my-gateway` 换成你自己的别名。网关须已安装 `~/.local/bin/muse-bridge`，并使用兼容 POSIX 的登录 shell。
+
+```sh
+./linux/muse-remote my-gateway ask --background '先验证哪个端？' 'iOS' 'Android'
+./linux/muse-remote my-gateway status REQUEST_ID
+```
+
+网关若使用上面的 Link 模式，在主机别名后、子命令前加 `--link`。客户端不会复制凭据或新开监听端口。SSH 必须已经能以非交互方式连接，且网关要允许后台任务在断开 SSH 后继续运行。其他已配对设备需要提供兼容的服务或 CLI，无法只凭设备名称连接。
+
+### 独立运行
+
+Linux 安装程序不执行蓝牙配对。仅独立模式需要把已绑定的设备状态放在 Linux 的 `~/.local/state/muse-bridge/gadget/`。如果从 Mac 迁移，先停止 Mac 上的 Bridge，再通过受信任的加密通道迁移 `.runtime/bridge-private/gadget/` 下的 `identity.json`、`pairing.json` 和 `sdk_token`。只允许本人访问，目录权限 700，文件权限 600。不要覆盖已有绑定，也不要在两端同时运行同一身份。刷新后的凭据可能使旧备份失效。
 
 ## 从原任务发起决策
 
@@ -36,7 +63,7 @@ muse-bridge cancel REQUEST_ID
 ## 测试与依赖
 
 ```sh
-~/.local/share/muse-bridge/.venv/bin/python -B linux/test_bridge.py
+~/.local/share/muse-bridge/.venv/bin/python -B -m unittest discover -s ~/.local/share/muse-bridge -p 'test_*.py'
 .runtime/muse-env/bin/python -B mac/test_bridge.py
 ```
 

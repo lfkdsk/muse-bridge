@@ -4,6 +4,8 @@ description: 当用户要求通过 Muse 联系本人、在长任务中远程征�
 ---
 在 Linux 的原任务里，使用 `$HOME/.local/bin/muse-bridge`。只在用户授权通过 Muse 发送时发题。不要发送密钥、敏感数据或私有文件内容，不要读取设备凭据。
 
+若用户指定已有 Muse Link 服务，所有子命令前加 `--link`，或沿用 `MUSE_BRIDGE_LINK=1`。若用户指定已授权的远程网关，将命令入口替换为 `muse-remote SSH_ALIAS` 的实际路径和别名。对同一请求保持相同的网关和连接方式，不要在失败时切换账号重发。
+
 1. 提出一个简短问题，列出 2 到 26 个具体选项。用参数数组或正确的 shell 引号传值。默认 24 小时后过期。示例
    ```sh
    "$HOME/.local/bin/muse-bridge" ask --background --timeout 86400 '汇报频率选哪种？' '每天一次' '仅重大变化'

@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+"""Invoke an existing Linux Muse Bridge over a trusted SSH connection."""
+import os
+import re
+import shlex
+import sys
+
+def command(host, args):
+    if not re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_.@-]*', host):
+        raise ValueError("Use an SSH config alias or user@hostname")
+    op = args[1:] if args[:1] == ["--link"] else args
+    if not op or op[0] not in ("demo", "ask", "wait", "status", "cancel", "--help"):
+        raise ValueError("Expected [--link] demo|ask|wait|status|cancel|--help")
+    remote = '"$HOME/.local/bin/muse-bridge" ' + shlex.join(args)
+    return ["ssh", "-T", "-oBatchMode=yes", "-oStrictHostKeyChecking=yes",
+            "-oConnectTimeout=10", "--", host, remote]
+
+if __name__ == "__main__":
+    if len(sys.argv)<3:
+        sys.exit("Usage: muse-remote SSH_ALIAS [--link] COMMAND [ARGS...]")
+    try:
+        os.execvp("ssh", command(sys.argv[1], sys.argv[2:]))
+    except ValueError as exc:
+        sys.exit(str(exc))
