@@ -1,0 +1,17 @@
+[Unit]
+Description=Muse Bridge Claude Code router
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=%h/.local/share/muse-bridge
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/.local/share/muse-bridge/muse-cc serve
+UMask=0077
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

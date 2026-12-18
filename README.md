@@ -2,6 +2,10 @@
 
 让长时间运行的 Codex 或 Claude Code 任务把选择题发到 Muse。每道题使用独立对话和请求 ID。用户在对应对话里回复字母，原任务即可读取选择和补充说明。
 
+Bridge 会请求 Muse 显示可点击的单选卡片。若客户端只显示文字，可在原对话回复选项字母。
+
+**从 Muse 主动联系 Claude Code**　Linux 支持可选的[双向服务和五个会话工具](docs/muse-to-claude.md)，可查询、创建、恢复会话，向已接入的 Claude Code 发消息并查看进度。
+
 **已经安装？** 参阅 [Claude Code 使用说明](docs/claude-code.md) 或 [Codex / Claude Code 技能](linux/SKILL.md)。
 
 ## 选择运行端

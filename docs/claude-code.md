@@ -2,6 +2,8 @@
 
 适用于已经安装并绑定 Muse Bridge 的 Linux 主机。在同一台机器上运行 Claude Code，用当前用户的 Bridge 发题。
 
+如果需要从 Muse 主动发消息给指定会话，请看[双向服务指南](muse-to-claude.md)。下面的流程适用于从 Claude Code 发题。
+
 ## 复制给 Claude Code
 
 > 使用本机的 muse-decision 技能。遇到需要我选择的方案时，把问题、各选项的主要影响和你的建议发到我的 Muse。每个问题只发一次，保留请求 ID。等待时可以继续无关的工作，收到 answered 后在原任务按我的选择继续。不要用 Muse 代替平台权限审批。不要读取或发送设备凭据、私有文件和敏感数据。
